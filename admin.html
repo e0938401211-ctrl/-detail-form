@@ -44,6 +44,9 @@ th,td{text-align:start;padding:7px 4px;border-bottom:1px solid var(--line)}th{fo
 .thumb{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--field);border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);font-size:13px;cursor:zoom-in;padding:0}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}.tag.no{background:#fde7e3;color:#b3341f}.tag.yes{background:var(--lime);color:#00463c}
+.rec.done{opacity:.72}
+.bulk{display:flex;justify-content:flex-end;margin:-6px 0 12px}
 .empty{color:var(--mute);text-align:center;padding:26px;border:1px dashed var(--line);border-radius:12px}
 .view{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:9;padding:16px}
 .view.show{display:grid}.view img{max-width:100%;max-height:90vh;border-radius:8px}
@@ -67,16 +70,18 @@ th,td{text-align:start;padding:7px 4px;border-bottom:1px solid var(--line)}th{fo
 </section>
 <section class="card" id="main" hidden>
   <div class="stats">
+    <div class="stat"><span>未結清 NT$</span><b class="num" id="sOpen" style="color:var(--coral)">0</b></div>
+    <div class="stat"><span>已結清 NT$</span><b class="num" id="sDone">0</b></div>
     <div class="stat"><span>筆數</span><b class="num" id="sCount">0</b></div>
-    <div class="stat"><span>合計 NT$</span><b class="num" id="sTotal">0</b></div>
-    <div class="stat"><span>照片</span><b class="num" id="sPhotos">0</b></div>
   </div>
   <div class="tools">
+    <select id="status" aria-label="結清狀態"><option value="open">未結清</option><option value="done">已結清</option><option value="">全部</option></select>
     <select id="month" aria-label="月份"></select>
     <input id="q" placeholder="搜尋填寫人、品名、單號" aria-label="搜尋">
     <button class="btn" id="reload" type="button">重新整理</button>
     <button class="btn" id="logout" type="button">登出</button>
   </div>
+  <div class="bulk" id="bulkBox"></div>
   <div id="list"></div>
 </section>
 </main>
@@ -104,14 +109,17 @@ async function load(){
   render();
 }
 function render(){
-  const m=$('month').value,q=$('q').value.trim().toLowerCase();
-  const list=orders.filter(o=>(!m||o.date.startsWith(m))&&(!q||[o.who,o.ref,o.memo,o.cat,...o.items.map(i=>i.name)].join(' ').toLowerCase().includes(q)));
+  const m=$('month').value,q=$('q').value.trim().toLowerCase(),st=$('status').value;
+  const base=orders.filter(o=>(!m||o.date.startsWith(m))&&(!q||[o.who,o.ref,o.memo,o.cat,...o.items.map(i=>i.name)].join(' ').toLowerCase().includes(q)));
+  const list=base.filter(o=>!st||(st==='done'?!!o.settled:!o.settled));
+  $('sOpen').textContent=fmt(base.filter(o=>!o.settled).reduce((s,o)=>s+o.total,0));
+  $('sDone').textContent=fmt(base.filter(o=>o.settled).reduce((s,o)=>s+o.total,0));
   $('sCount').textContent=list.length;
-  $('sTotal').textContent=fmt(list.reduce((s,o)=>s+o.total,0));
-  $('sPhotos').textContent=list.reduce((s,o)=>s+o.photos.length,0);
-  if(!list.length){$('list').innerHTML='<p class="empty">沒有符合的紀錄。</p>';return}
-  $('list').innerHTML=list.map(o=>`<details class="rec" data-id="${esc(o.id)}">
-    <summary><span class="t">${esc(o.who)} · ${esc(o.cat)}</span><span class="amt num">NT$ ${fmt(o.total)}</span>
+  const openIds=list.filter(o=>!o.settled).map(o=>o.id);
+  $('bulkBox').innerHTML=openIds.length>1?`<button class="btn pri" type="button" id="bulk" data-ids="${esc(openIds.join(','))}">列表 ${openIds.length} 筆全部結清（NT$ ${fmt(list.filter(o=>!o.settled).reduce((s,o)=>s+o.total,0))}）</button>`:'';
+  if(!list.length){$('list').innerHTML='<p class="empty">'+(st==='open'&&base.length?'都結清了，沒有未結清的紀錄。':'沒有符合的紀錄。')+'</p>';return}
+  $('list').innerHTML=list.map(o=>`<details class="rec${o.settled?' done':''}" data-id="${esc(o.id)}">
+    <summary><span class="t">${esc(o.who)} · ${esc(o.cat)}<span class="tag ${o.settled?'yes':'no'}">${o.settled?'已結清':'未結清'}</span></span><span class="amt num">NT$ ${fmt(o.total)}</span>
     <span class="m">${esc(o.date)} · ${o.items.length} 筆明細 · ${o.photos.length} 張照片${o.ref?' · '+esc(o.ref):''}</span></summary>
     <div class="body">
       ${o.memo?`<p style="margin:10px 0 0">${esc(o.memo)}</p>`:''}
@@ -119,7 +127,7 @@ function render(){
       ${o.items.map(i=>`<tr><td>${esc(i.name)}${i.note?`<br><small style="color:var(--mute)">${esc(i.note)}</small>`:''}</td><td class="r num">${fmt(i.qty)}</td><td class="r num">${fmt(i.price)}</td><td class="r num">${fmt(i.qty*i.price)}</td></tr>`).join('')}
       </tbody></table>
       ${o.photos.length?`<div class="thumbs">${o.photos.map(f=>`<button type="button" class="thumb" data-fid="${esc(f)}">載入中…</button>`).join('')}</div>`:''}
-      <div class="acts"><small style="color:var(--mute);margin-right:auto">送出時間 ${esc(o.time)}</small><button class="btn danger" type="button" data-del="${esc(o.id)}">刪除這筆</button></div>
+      <div class="acts"><small style="color:var(--mute);margin-right:auto">送出 ${esc(o.time)}${o.settled?' · 結清 '+esc(o.settled):''}</small><button class="btn ${o.settled?'':'pri'}" type="button" data-settle="${esc(o.id)}" data-v="${o.settled?0:1}">${o.settled?'取消結清':'標記結清'}</button><button class="btn danger" type="button" data-del="${esc(o.id)}">刪除這筆</button></div>
     </div></details>`).join('');
 }
 async function loadPhoto(btn){
@@ -136,15 +144,29 @@ $('list').addEventListener('toggle',e=>{
 $('list').addEventListener('click',async e=>{
   const t=e.target.closest('.thumb');
   if(t&&photoCache[t.dataset.fid]){$('viewImg').src=photoCache[t.dataset.fid];$('view').classList.add('show');return}
+  const sb=e.target.closest('[data-settle]');
+  if(sb){await settle([sb.dataset.settle],sb.dataset.v==='1',sb);return}
   const d=e.target.closest('[data-del]');if(!d)return;
   if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='再按一次確定刪除（照片也會刪）';setTimeout(()=>{d.dataset.sure='';d.textContent='刪除這筆'},4000);return}
   d.disabled=true;d.textContent='刪除中…';
   try{await call({action:'delete',id:d.dataset.del});orders=orders.filter(o=>o.id!==d.dataset.del);render()}
   catch(err){d.disabled=false;d.textContent='刪除失敗：'+err.message}
 });
+async function settle(ids,v,btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent='處理中…';
+  try{
+    const j=await call({action:'settle',ids,settled:v});
+    orders.forEach(o=>{if(ids.includes(o.id))o.settled=v?j.stamp:''});render();
+  }catch(err){btn.disabled=false;btn.textContent='失敗：'+err.message;setTimeout(()=>btn.textContent=old,3000)}
+}
+$('bulkBox').addEventListener('click',e=>{
+  const b=e.target.closest('#bulk');if(!b)return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='再按一次確定全部結清';setTimeout(()=>render(),4000);return}
+  settle(b.dataset.ids.split(','),true,b);
+});
 $('view').addEventListener('click',e=>{if(e.target.id!=='viewImg')$('view').classList.remove('show')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('view').classList.remove('show')});
-$('month').onchange=render;$('q').oninput=render;
+$('month').onchange=render;$('status').onchange=render;$('q').oninput=render;
 $('reload').onclick=()=>load().catch(e=>{$('list').innerHTML='<p class="empty">讀取失敗：'+esc(e.message)+'</p>'});
 $('logout').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){};location.reload()};
 async function login(p){
