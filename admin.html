@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>明細紀錄 管理</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2ee;--paper:#fff;--ink:#14201c;--mute:#5b6b65;--line:#d6dfda;--green:#00463c;--lime:#e6f5c8;--coral:#e5533d;--field:#f7faf8}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1714;--paper:#15221e;--ink:#e7efe9;--mute:#9db0a8;--line:#2a3a35;--field:#0f1a17;--coral:#ff6f59}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Inter Tight","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:500}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.danger{color:var(--coral);border-color:var(--coral)}
+.btn:disabled{opacity:.55}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #7fc8a9;outline-offset:1px}
+.top{background:var(--green);color:#fff;padding:clamp(24px,4vw,44px) max(5vw,16px) 88px}
+.top h1{margin:0;font:700 clamp(28px,5vw,42px)/1.08 "Inter Tight","Noto Sans TC",sans-serif}
+.top p{margin:6px 0 0;color:var(--lime)}
+.wrap{max-width:900px;margin:0 auto}
+.card{background:var(--paper);border-radius:14px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(0,40,30,.45);margin:-64px max(5vw,16px) 0;padding:clamp(18px,3vw,32px)}
+.login{display:flex;gap:10px;flex-wrap:wrap}.login input{flex:1 1 200px}
+.msg{color:var(--mute);margin:10px 0 0}.msg.err{color:var(--coral)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat span{display:block;font-size:13px;color:var(--mute)}.stat b{font-size:clamp(22px,4vw,30px);line-height:1.2}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.tools input{flex:1 1 180px}
+.rec{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--paper)}
+.rec summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:12px 16px;cursor:pointer;list-style:none}
+.rec summary::-webkit-details-marker{display:none}
+.rec .t{font-weight:700}.rec .m{color:var(--mute);font-size:14px}
+.rec .amt{grid-row:1/3;grid-column:2;align-self:center;font-size:21px;font-weight:700;white-space:nowrap}
+.rec .body{padding:4px 16px 16px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{text-align:start;padding:7px 4px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute);font-weight:500}
+.r{text-align:end;white-space:nowrap}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:12px}
+.thumb{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--field);border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);font-size:13px;cursor:zoom-in;padding:0}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.empty{color:var(--mute);text-align:center;padding:26px;border:1px dashed var(--line);border-radius:12px}
+.view{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:9;padding:16px}
+.view.show{display:grid}.view img{max-width:100%;max-height:90vh;border-radius:8px}
+.view button{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:20px;cursor:pointer}
+@media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stats .stat:last-child{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>明細紀錄</h1>
+  <p>所有送出的明細與照片，輸入密碼後查看。</p>
+</div></header>
+<main class="wrap">
+<section class="card" id="loginBox">
+  <form class="login" id="loginForm">
+    <input type="password" id="pw" placeholder="管理密碼" autocomplete="current-password" aria-label="管理密碼">
+    <button class="btn pri" type="submit" id="loginBtn">進入</button>
+  </form>
+  <p class="msg" id="loginMsg"></p>
+</section>
+<section class="card" id="main" hidden>
+  <div class="stats">
+    <div class="stat"><span>筆數</span><b class="num" id="sCount">0</b></div>
+    <div class="stat"><span>合計 NT$</span><b class="num" id="sTotal">0</b></div>
+    <div class="stat"><span>照片</span><b class="num" id="sPhotos">0</b></div>
+  </div>
+  <div class="tools">
+    <select id="month" aria-label="月份"></select>
+    <input id="q" placeholder="搜尋填寫人、品名、單號" aria-label="搜尋">
+    <button class="btn" id="reload" type="button">重新整理</button>
+    <button class="btn" id="logout" type="button">登出</button>
+  </div>
+  <div id="list"></div>
+</section>
+</main>
+<div class="view" id="view"><img id="viewImg" alt=""><button type="button" id="viewClose" aria-label="關閉">×</button></div>
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbw2MO-eIzJ8LuFrlPX27fPu9KdAF3LX2Vz4g3ZLwYbFPtEZCsNkSu9LskQx0VlZJIE/exec';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('zh-TW',{maximumFractionDigits:2});
+const KEY='detail-admin-pw';
+let pw='',orders=[];const photoCache={};
+async function call(body){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,pw})});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'伺服器錯誤');return j;
+}
+function setMsg(t,err){const m=$('loginMsg');m.textContent=t;m.className='msg'+(err?' err':'')}
+async function load(){
+  $('list').innerHTML='<p class="empty">讀取中…</p>';
+  const j=await call({action:'list'});orders=j.orders||[];
+  const months=[...new Set(orders.map(o=>o.date.slice(0,7)))].sort().reverse();
+  const cur=$('month').value;
+  $('month').innerHTML='<option value="">全部月份</option>'+months.map(m=>`<option value="${esc(m)}">${esc(m.replace('-',' 年 '))} 月</option>`).join('');
+  if(months.includes(cur))$('month').value=cur;
+  render();
+}
+function render(){
+  const m=$('month').value,q=$('q').value.trim().toLowerCase();
+  const list=orders.filter(o=>(!m||o.date.startsWith(m))&&(!q||[o.who,o.ref,o.memo,o.cat,...o.items.map(i=>i.name)].join(' ').toLowerCase().includes(q)));
+  $('sCount').textContent=list.length;
+  $('sTotal').textContent=fmt(list.reduce((s,o)=>s+o.total,0));
+  $('sPhotos').textContent=list.reduce((s,o)=>s+o.photos.length,0);
+  if(!list.length){$('list').innerHTML='<p class="empty">沒有符合的紀錄。</p>';return}
+  $('list').innerHTML=list.map(o=>`<details class="rec" data-id="${esc(o.id)}">
+    <summary><span class="t">${esc(o.who)} · ${esc(o.cat)}</span><span class="amt num">NT$ ${fmt(o.total)}</span>
+    <span class="m">${esc(o.date)} · ${o.items.length} 筆明細 · ${o.photos.length} 張照片${o.ref?' · '+esc(o.ref):''}</span></summary>
+    <div class="body">
+      ${o.memo?`<p style="margin:10px 0 0">${esc(o.memo)}</p>`:''}
+      <table><thead><tr><th>品名</th><th class="r">數量</th><th class="r">單價</th><th class="r">小計</th></tr></thead><tbody>
+      ${o.items.map(i=>`<tr><td>${esc(i.name)}${i.note?`<br><small style="color:var(--mute)">${esc(i.note)}</small>`:''}</td><td class="r num">${fmt(i.qty)}</td><td class="r num">${fmt(i.price)}</td><td class="r num">${fmt(i.qty*i.price)}</td></tr>`).join('')}
+      </tbody></table>
+      ${o.photos.length?`<div class="thumbs">${o.photos.map(f=>`<button type="button" class="thumb" data-fid="${esc(f)}">載入中…</button>`).join('')}</div>`:''}
+      <div class="acts"><small style="color:var(--mute);margin-right:auto">送出時間 ${esc(o.time)}</small><button class="btn danger" type="button" data-del="${esc(o.id)}">刪除這筆</button></div>
+    </div></details>`).join('');
+}
+async function loadPhoto(btn){
+  const fid=btn.dataset.fid;
+  try{
+    if(!photoCache[fid]){const j=await call({action:'photo',fid});photoCache[fid]=`data:${j.photo.mime};base64,${j.photo.b64}`}
+    btn.innerHTML='';const img=new Image();img.alt='照片';img.src=photoCache[fid];btn.appendChild(img);
+  }catch(e){btn.textContent='載入失敗'}
+}
+$('list').addEventListener('toggle',e=>{
+  const d=e.target;if(d.tagName!=='DETAILS'||!d.open)return;
+  d.querySelectorAll('.thumb:not([data-done])').forEach(b=>{b.dataset.done=1;loadPhoto(b)});
+},true);
+$('list').addEventListener('click',async e=>{
+  const t=e.target.closest('.thumb');
+  if(t&&photoCache[t.dataset.fid]){$('viewImg').src=photoCache[t.dataset.fid];$('view').classList.add('show');return}
+  const d=e.target.closest('[data-del]');if(!d)return;
+  if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='再按一次確定刪除（照片也會刪）';setTimeout(()=>{d.dataset.sure='';d.textContent='刪除這筆'},4000);return}
+  d.disabled=true;d.textContent='刪除中…';
+  try{await call({action:'delete',id:d.dataset.del});orders=orders.filter(o=>o.id!==d.dataset.del);render()}
+  catch(err){d.disabled=false;d.textContent='刪除失敗：'+err.message}
+});
+$('view').addEventListener('click',e=>{if(e.target.id!=='viewImg')$('view').classList.remove('show')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('view').classList.remove('show')});
+$('month').onchange=render;$('q').oninput=render;
+$('reload').onclick=()=>load().catch(e=>{$('list').innerHTML='<p class="empty">讀取失敗：'+esc(e.message)+'</p>'});
+$('logout').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){};location.reload()};
+async function login(p){
+  pw=p;$('loginBtn').disabled=true;setMsg('確認中…');
+  try{
+    await load();
+    try{localStorage.setItem(KEY,p)}catch(e){}
+    $('loginBox').hidden=true;$('main').hidden=false;
+  }catch(e){pw='';setMsg(e.message==='密碼錯誤'?'密碼錯誤，請再試一次':'連線失敗：'+e.message,true);try{localStorage.removeItem(KEY)}catch(x){}}
+  finally{$('loginBtn').disabled=false}
+}
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();const p=$('pw').value.trim();if(p)login(p)});
+let saved='';try{saved=localStorage.getItem(KEY)||''}catch(e){}
+if(saved)login(saved);
+}
+</script>
+</body>
+</html>
