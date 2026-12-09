@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>明細填寫表</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<style>:root{--bg:#eef2ee;--paper:#fff;--ink:#14201c;--mute:#5b6b65;--line:#d6dfda;--green:#00463c;--lime:#e6f5c8;--coral:#e5533d;--field:#f7faf8}@media (prefers-color-scheme:dark){:root{--bg:#0d1714;--paper:#15221e;--ink:#e7efe9;--mute:#9db0a8;--line:#2a3a35;--field:#0f1a17;--coral:#ff6f59}}*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}.num{font-family:"Inter Tight","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}button,input,select,textarea{font:inherit;color:inherit}input,select,textarea{font-size:16px;width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--field)}input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.drop:focus-visible{outline:3px solid #7fc8a9;outline-offset:1px}.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:500}.btn.pri{background:var(--green);border-color:var(--green);color:#fff}.btn:disabled{opacity:.55;cursor:default}.top{background:var(--green);color:#fff;padding:clamp(28px,4vw,52px) max(5vw,16px) 96px}.top h1{margin:0;font:700 clamp(30px,5vw,46px)/1.08 "Inter Tight","Noto Sans TC",sans-serif}.top p{margin:8px 0 0;color:var(--lime)}.wrap{max-width:860px;margin:0 auto}.sheet{background:var(--paper);border-radius:14px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(0,40,30,.45);margin:-72px max(5vw,16px) 64px;padding:clamp(20px,3.5vw,40px)}.sheet h2{font-size:19px;margin:0 0 14px}.sheet h2 small{font-size:14px;color:var(--mute);font-weight:400}.sheet section+section{border-top:1px dashed var(--line);margin-top:28px;padding-top:24px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}.grid .full{grid-column:1/-1}label.f span{display:block;font-size:14px;color:var(--mute);margin-bottom:5px}label.f b{color:var(--coral);font-weight:500}.items{width:100%;border-collapse:collapse}.items th{font-size:13px;color:var(--mute);font-weight:500;text-align:start;padding:0 6px 6px}.items td{padding:4px 6px;vertical-align:top}.items .r{text-align:end}.items .sub{padding-top:14px;white-space:nowrap}.del{width:44px;height:44px;border:0;background:none;color:var(--mute);border-radius:8px;cursor:pointer;font-size:20px}.del:hover{color:var(--coral);background:var(--field)}.total{display:flex;justify-content:flex-end;align-items:baseline;gap:14px;margin-top:18px;padding-top:14px;border-top:2px solid var(--ink)}.total span{color:var(--mute)}.total strong{font-size:clamp(30px,5vw,42px);line-height:1}.drop{display:grid;place-items:center;gap:6px;text-align:center;border:2px dashed var(--line);border-radius:12px;padding:28px 16px;background:var(--field);cursor:pointer}.drop.over{border-color:var(--green);background:var(--lime)}.drop svg{width:44px;height:44px;color:var(--green)}.drop small{color:var(--mute)}.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:14px}.thumb{position:relative;border-radius:10px;overflow:hidden;background:var(--field);border:1px solid var(--line);aspect-ratio:1}.thumb img{width:100%;height:100%;object-fit:cover;display:block}.thumb button{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}.thumb span{position:absolute;left:0;right:0;bottom:0;font-size:12px;padding:3px 6px;background:rgba(0,0,0,.55);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:flex-end;margin-top:28px}.msg{margin:0 auto 0 0;font-size:15px}.msg.err{color:var(--coral)}.msg.ok{color:#00805a}.done{display:none;text-align:center;padding:30px 10px}.done.show{display:block}.done strong{display:block;font-size:24px;margin-bottom:6px}@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.items thead{display:none}.items tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}.items td{padding:0}.items td.name,.items td.note{grid-column:1/3}.items td.act{grid-column:3;grid-row:1}.items td.sub{grid-column:1/-1;padding:0}.items td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute)}.items td.act::before,.items td.sub::before{display:none}}@media (prefers-reduced-motion:reduce){*{transition:none!important}}</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>明細填寫表</h1>
+  <p>填寫基本資料與每一筆明細，附上收據或現場照片後送出。</p>
+</div></header>
+<main class="wrap">
+<form class="sheet" id="form" novalidate>
+  <div class="done" id="done" role="status">
+    <strong>已送出，謝謝！</strong>
+    <p id="doneText" style="color:var(--mute);margin:0 0 18px"></p>
+    <button type="button" class="btn pri" id="again">再填一筆</button>
+  </div>
+  <div id="body">
+  <section>
+    <h2>基本資料</h2>
+    <div class="grid">
+      <label class="f"><span>填寫人 <b>*</b></span><input id="who" autocomplete="name" required></label>
+      <label class="f"><span>日期 <b>*</b></span><input id="date" type="date" required></label>
+      <label class="f"><span>類別</span>
+        <select id="cat"><option>交通</option><option>餐費</option><option>文具耗材</option><option>設備</option><option>差旅住宿</option><option>其他</option></select></label>
+      <label class="f"><span>單號（選填）</span><input id="ref" placeholder="例如發票號碼"></label>
+      <label class="f full"><span>事由說明</span><textarea id="memo" rows="2" placeholder="這筆明細的用途或背景"></textarea></label>
+    </div>
+  </section>
+  <section>
+    <h2>明細 <small class="num" id="count"></small></h2>
+    <table class="items">
+      <thead><tr><th style="width:34%">品名／項目</th><th class="r" style="width:12%">數量</th><th class="r" style="width:17%">單價</th><th class="r" style="width:15%">小計</th><th>備註</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button type="button" class="btn" id="addRow" style="margin-top:8px">＋ 新增一列</button>
+    <div class="total"><span>合計 NT$</span><strong class="num" id="total">0</strong></div>
+  </section>
+  <section>
+    <h2>照片附件 <small class="num" id="pcount"></small></h2>
+    <label class="drop" id="drop" tabindex="0">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="38" height="29" rx="4"/><circle cx="17" cy="21" r="4"/><path d="M43 33 32 23 13 40"/><path d="M24 4v10M19 9l5-5 5 5"/></svg>
+      <strong>點此選擇照片，或拖曳到這裡</strong>
+      <small>可一次選多張；手機可直接拍照，大圖會自動縮小</small>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+    </label>
+    <div class="thumbs" id="thumbs"></div>
+  </section>
+  <div class="actions">
+    <p class="msg" id="msg" role="status"></p>
+    <button type="button" class="btn" id="reset">清空</button>
+    <button type="submit" class="btn pri" id="submit">送出明細</button>
+  </div>
+  </div>
+</form>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('zh-TW',{maximumFractionDigits:2});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+// ↓↓ 只要改這一行：貼上 Apps Script「網頁應用程式」的 /exec 網址
+const API='https://script.google.com/macros/s/AKfycbw2MO-eIzJ8LuFrlPX27fPu9KdAF3LX2Vz4g3ZLwYbFPtEZCsNkSu9LskQx0VlZJIE/exec';
+async function call(body){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'伺服器錯誤');return j;
+}
+const run=async(fn,...a)=>fn==='uploadPhoto'
+  ?(await call({action:'uploadPhoto',id:a[0],name:a[1],mime:a[2],b64:a[3]})).url
+  :await call({action:'submitOrder',data:a[0]});
+let photos=[];
+const rowsEl=$('rows');
+function addRow(){
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td class="name" data-l="品名／項目"><input class="i-name" placeholder="例如：計程車資"></td>
+  <td class="r" data-l="數量"><input class="i-qty num" type="number" min="0" step="any" inputmode="decimal" value="1" style="text-align:end"></td>
+  <td class="r" data-l="單價"><input class="i-price num" type="number" min="0" step="any" inputmode="decimal" style="text-align:end"></td>
+  <td class="r sub num" data-l="小計">0</td>
+  <td class="note" data-l="備註"><input class="i-note"></td>
+  <td class="act"><button type="button" class="del" aria-label="刪除此列">×</button></td>`;
+  rowsEl.appendChild(tr);calc();return tr;
+}
+function readRows(){
+  return [...rowsEl.rows].map(tr=>({name:tr.querySelector('.i-name').value.trim(),
+    qty:parseFloat(tr.querySelector('.i-qty').value)||0,price:parseFloat(tr.querySelector('.i-price').value)||0,
+    note:tr.querySelector('.i-note').value.trim()}));
+}
+function calc(){
+  let t=0;
+  [...rowsEl.rows].forEach(tr=>{const q=parseFloat(tr.querySelector('.i-qty').value)||0,p=parseFloat(tr.querySelector('.i-price').value)||0;
+    tr.querySelector('.sub').textContent=fmt(q*p);t+=q*p});
+  $('total').textContent=fmt(t);$('count').textContent=rowsEl.rows.length+' 列';return t;
+}
+rowsEl.addEventListener('input',calc);
+rowsEl.addEventListener('click',e=>{if(!e.target.closest('.del'))return;e.target.closest('tr').remove();if(!rowsEl.rows.length)addRow();calc()});
+$('addRow').onclick=()=>addRow().querySelector('.i-name').focus();
+const drop=$('drop'),fileIn=$('file');
+function renderThumbs(){
+  $('thumbs').innerHTML=photos.map((p,i)=>`<div class="thumb"><img src="${p.url}" alt=""><span>${esc(p.name)}</span><button type="button" data-i="${i}" aria-label="移除照片">×</button></div>`).join('');
+  $('pcount').textContent=photos.length?photos.length+' 張':'';
+}
+function addFiles(list){
+  const imgs=[...list].filter(f=>f.type.startsWith('image/'));
+  if(imgs.length<list.length)setMsg('已略過非圖片檔案','err');
+  imgs.forEach(f=>photos.push({file:f,url:URL.createObjectURL(f),name:f.name}));renderThumbs();
+}
+fileIn.onchange=()=>{addFiles(fileIn.files);fileIn.value=''};
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click()}});
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+$('thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;
+  const [p]=photos.splice(+b.dataset.i,1);URL.revokeObjectURL(p.url);renderThumbs()});
+async function toJpegBase64(file){
+  let blob=file;
+  try{
+    const bmp=await createImageBitmap(file);
+    const s=Math.min(1,1800/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    blob=await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.82));
+  }catch(e){}
+  const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
+  return {b64,mime:blob.type||'image/jpeg'};
+}
+function setMsg(t,cls=''){const m=$('msg');m.textContent=t;m.className='msg '+cls}
+function clearForm(){
+  ['ref','memo'].forEach(k=>$(k).value='');$('date').value=today();
+  rowsEl.innerHTML='';addRow();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];renderThumbs();setMsg('');
+}
+$('reset').onclick=clearForm;
+$('again').onclick=()=>{$('done').classList.remove('show');$('body').style.display='';window.scrollTo(0,0)};
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const items=readRows().filter(r=>r.name||r.price);
+  if(!$('who').value.trim()){setMsg('請填寫填寫人','err');$('who').focus();return}
+  if(!$('date').value){setMsg('請選擇日期','err');$('date').focus();return}
+  if(!items.length){setMsg('請至少填寫一筆明細','err');rowsEl.querySelector('.i-name').focus();return}
+  const btn=$('submit');btn.disabled=true;
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{
+    const links=[];
+    for(let i=0;i<photos.length;i++){
+      setMsg(`上傳照片 ${i+1} / ${photos.length}…`);
+      const {b64,mime}=await toJpegBase64(photos[i].file);
+      links.push(await run('uploadPhoto',id,photos[i].name.replace(/\.\w+$/,'')+'.jpg',mime,b64));
+    }
+    setMsg('儲存明細…');
+    const res=await run('submitOrder',{id,who:$('who').value.trim(),date:$('date').value,cat:$('cat').value,
+      ref:$('ref').value.trim(),memo:$('memo').value.trim(),items,photos:links});
+    $('doneText').textContent=`共 ${items.length} 筆明細、${photos.length} 張照片，合計 NT$ ${fmt(res.total)}`;
+    clearForm();$('body').style.display='none';$('done').classList.add('show');window.scrollTo(0,0);
+  }catch(err){
+    setMsg('送出失敗：'+(err&&err.message?err.message:'請稍後再試'),'err');
+  }finally{btn.disabled=false}
+});
+$('date').value=today();addRow();
+}
+</script>
+</body>
+</html>
