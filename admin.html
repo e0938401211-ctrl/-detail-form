@@ -94,10 +94,25 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('zh-TW',{maximumFractionDigits:2});
 const KEY='detail-admin-pw';
 let pw='',orders=[];const photoCache={};
-async function call(body){
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,pw})});
-  const j=await r.json();if(!j.ok)throw new Error(j.error||'伺服器錯誤');return j;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function once(body){
+  const ac=new AbortController();const t=setTimeout(()=>ac.abort(),20000);
+  try{
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,pw}),signal:ac.signal});
+    const txt=await r.text();let j;
+    try{j=JSON.parse(txt)}catch(e){throw new Error('伺服器忙碌')}
+    if(!j.ok){const e=new Error(j.error||'伺服器錯誤');e.final=true;throw e}
+    return j;
+  }catch(e){if(e.name==='AbortError')throw new Error('逾時');throw e}
+  finally{clearTimeout(t)}
 }
+async function call(body,tries=3){
+  for(let i=0;;i++){
+    try{return await once(body)}
+    catch(e){if(e.final||i>=tries-1)throw new Error(e.message==='Load failed'||e.message==='Failed to fetch'?'網路連線不穩，請稍後再試':e.message);await sleep(1200*(i+1))}
+  }
+}
+let photoQ=Promise.resolve();
 function setMsg(t,err){const m=$('loginMsg');m.textContent=t;m.className='msg'+(err?' err':'')}
 async function load(){
   $('list').innerHTML='<p class="empty">讀取中…</p>';
@@ -139,7 +154,7 @@ async function loadPhoto(btn){
 }
 $('list').addEventListener('toggle',e=>{
   const d=e.target;if(d.tagName!=='DETAILS'||!d.open)return;
-  d.querySelectorAll('.thumb:not([data-done])').forEach(b=>{b.dataset.done=1;loadPhoto(b)});
+  d.querySelectorAll('.thumb:not([data-done])').forEach(b=>{b.dataset.done=1;photoQ=photoQ.then(()=>loadPhoto(b))});
 },true);
 $('list').addEventListener('click',async e=>{
   const t=e.target.closest('.thumb');
@@ -170,12 +185,12 @@ $('month').onchange=render;$('status').onchange=render;$('q').oninput=render;
 $('reload').onclick=()=>load().catch(e=>{$('list').innerHTML='<p class="empty">讀取失敗：'+esc(e.message)+'</p>'});
 $('logout').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){};location.reload()};
 async function login(p){
-  pw=p;$('loginBtn').disabled=true;setMsg('確認中…');
+  pw=p;$('loginBtn').disabled=true;setMsg('連線中…第一次開啟約需 5～10 秒');
   try{
     await load();
     try{localStorage.setItem(KEY,p)}catch(e){}
     $('loginBox').hidden=true;$('main').hidden=false;
-  }catch(e){pw='';setMsg(e.message==='密碼錯誤'?'密碼錯誤，請再試一次':'連線失敗：'+e.message,true);try{localStorage.removeItem(KEY)}catch(x){}}
+  }catch(e){pw='';const bad=e.message==='密碼錯誤';setMsg(bad?'密碼錯誤，請再試一次':'連線失敗：'+e.message+'（密碼已保留，按「進入」重試）',true);if(bad){try{localStorage.removeItem(KEY)}catch(x){}}else{$('pw').value=p}}
   finally{$('loginBtn').disabled=false}
 }
 $('loginForm').addEventListener('submit',e=>{e.preventDefault();const p=$('pw').value.trim();if(p)login(p)});
