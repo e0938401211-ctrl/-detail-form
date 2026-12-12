@@ -27,6 +27,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .card{background:var(--paper);border-radius:14px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(0,40,30,.45);margin:-64px max(5vw,16px) 0;padding:clamp(18px,3vw,32px)}
 .login{display:flex;gap:10px;flex-wrap:wrap}.login input{flex:1 1 200px}
 .msg{color:var(--mute);margin:10px 0 0}.msg.err{color:var(--coral)}
+.bal{background:var(--green);color:#fff;border-radius:12px;padding:16px 18px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.bal span{display:block;font-size:13px;color:var(--lime)}.bal b{font-size:clamp(30px,6vw,44px);line-height:1.1}.bal b.neg{color:#ffb4a6}
+.bal small{display:block;color:var(--lime);font-size:13px}
+.balBtns{display:flex;gap:8px;flex-wrap:wrap}.balBtns .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.cform{display:flex;gap:8px;flex-wrap:wrap;width:100%}.cform input{flex:1 1 140px;color:var(--ink)}.cform .btn.pri{background:#fff;color:var(--green);border-color:#fff}
+.hist{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:6px 14px 10px;margin-bottom:14px}
+.hist td.plus{color:#00805a}.hist td.minus{color:var(--coral)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
 .stat{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .stat span{display:block;font-size:13px;color:var(--mute)}.stat b{font-size:clamp(22px,4vw,30px);line-height:1.2}
@@ -69,13 +76,28 @@ th,td{text-align:start;padding:7px 4px;border-bottom:1px solid var(--line)}th{fo
   <p class="msg" id="loginMsg"></p>
 </section>
 <section class="card" id="main" hidden>
+  <div class="bal">
+    <div><span>可用額度 NT$</span><b class="num" id="sBal">0</b><small id="balHint"></small></div>
+    <div class="balBtns">
+      <button class="btn" type="button" data-mode="set">設定額度</button>
+      <button class="btn" type="button" data-mode="add">加值／扣除</button>
+      <button class="btn" type="button" id="histBtn">額度紀錄</button>
+    </div>
+    <form class="cform" id="cform" hidden>
+      <input type="number" id="cAmt" inputmode="decimal" step="any" aria-label="金額">
+      <input id="cNote" placeholder="備註（選填）" aria-label="備註">
+      <button class="btn pri" type="submit" id="cOk">確定</button>
+      <button class="btn" type="button" id="cCancel">取消</button>
+    </form>
+  </div>
+  <div class="hist" id="hist" hidden></div>
   <div class="stats">
     <div class="stat"><span>未結清 NT$</span><b class="num" id="sOpen" style="color:var(--coral)">0</b></div>
     <div class="stat"><span>已結清 NT$</span><b class="num" id="sDone">0</b></div>
     <div class="stat"><span>筆數</span><b class="num" id="sCount">0</b></div>
   </div>
   <div class="tools">
-    <select id="status" aria-label="結清狀態"><option value="open">未結清</option><option value="done">已結清</option><option value="">全部</option></select>
+    <select id="status" aria-label="結清狀態"><option value="" selected>全部</option><option value="open">未結清</option><option value="done">已結清</option></select>
     <select id="month" aria-label="月份"></select>
     <input id="q" placeholder="搜尋填寫人、品名、單號" aria-label="搜尋">
     <button class="btn" id="reload" type="button">重新整理</button>
@@ -93,7 +115,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('zh-TW',{maximumFractionDigits:2});
 const KEY='detail-admin-pw';
-let pw='',orders=[];const photoCache={};
+let pw='',orders=[],credit=[],cMode='';const photoCache={};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function once(body){
   const ac=new AbortController();const t=setTimeout(()=>ac.abort(),20000);
@@ -116,14 +138,29 @@ let photoQ=Promise.resolve();
 function setMsg(t,err){const m=$('loginMsg');m.textContent=t;m.className='msg'+(err?' err':'')}
 async function load(){
   $('list').innerHTML='<p class="empty">讀取中…</p>';
-  const j=await call({action:'list'});orders=j.orders||[];
+  const j=await call({action:'list'});orders=j.orders||[];credit=j.credit||[];
   const months=[...new Set(orders.map(o=>o.date.slice(0,7)))].sort().reverse();
   const cur=$('month').value;
   $('month').innerHTML='<option value="">全部月份</option>'+months.map(m=>`<option value="${esc(m)}">${esc(m.replace('-',' 年 '))} 月</option>`).join('');
   if(months.includes(cur))$('month').value=cur;
   render();
 }
+function balance(){return credit.reduce((s,c)=>s+c.amount,0)-orders.filter(o=>o.settled).reduce((s,o)=>s+o.total,0)}
+function renderBal(){
+  const b=balance();$('sBal').textContent=fmt(b);$('sBal').classList.toggle('neg',b<0);
+  const open=orders.filter(o=>!o.settled).reduce((s,o)=>s+o.total,0);
+  $('balHint').textContent=(b<0?'已超支，請加值 · ':'')+(open?`未結清全部結完後剩 NT$ ${fmt(b-open)}`:'目前沒有未結清的明細');
+  if(!$('hist').hidden)renderHist();
+}
+function renderHist(){
+  const ev=[...credit.map(c=>({t:c.time,l:c.type+(c.note?'（'+c.note+'）':''),a:c.amount})),
+    ...orders.filter(o=>o.settled).map(o=>({t:o.settled,l:'結清 '+o.who+' '+o.date+(o.ref?' '+o.ref:''),a:-o.total}))].sort((x,y)=>x.t<y.t?-1:x.t>y.t?1:0);
+  let run=0;ev.forEach(e=>{run+=e.a;e.b=run});
+  const rows=ev.reverse().slice(0,50);
+  $('hist').innerHTML=rows.length?`<table><thead><tr><th>時間</th><th>項目</th><th class="r">金額</th><th class="r">餘額</th></tr></thead><tbody>${rows.map(e=>`<tr><td class="num" style="white-space:nowrap">${esc(e.t)}</td><td>${esc(e.l)}</td><td class="r num ${e.a>=0?'plus':'minus'}">${e.a>=0?'+':''}${fmt(e.a)}</td><td class="r num">${fmt(e.b)}</td></tr>`).join('')}</tbody></table>`:'<p class="msg">還沒有額度紀錄。按「設定額度」開始。</p>';
+}
 function render(){
+  renderBal();
   const m=$('month').value,q=$('q').value.trim().toLowerCase(),st=$('status').value;
   const base=orders.filter(o=>(!m||o.date.startsWith(m))&&(!q||[o.who,o.ref,o.memo,o.cat,...o.items.map(i=>i.name)].join(' ').toLowerCase().includes(q)));
   const list=base.filter(o=>!st||(st==='done'?!!o.settled:!o.settled));
@@ -142,7 +179,7 @@ function render(){
       ${o.items.map(i=>`<tr><td>${esc(i.name)}${i.note?`<br><small style="color:var(--mute)">${esc(i.note)}</small>`:''}</td><td class="r num">${fmt(i.qty)}</td><td class="r num">${fmt(i.price)}</td><td class="r num">${fmt(i.qty*i.price)}</td></tr>`).join('')}
       </tbody></table>
       ${o.photos.length?`<div class="thumbs">${o.photos.map(f=>`<button type="button" class="thumb" data-fid="${esc(f)}">載入中…</button>`).join('')}</div>`:''}
-      <div class="acts"><small style="color:var(--mute);margin-right:auto">送出 ${esc(o.time)}${o.settled?' · 結清 '+esc(o.settled):''}</small><button class="btn ${o.settled?'':'pri'}" type="button" data-settle="${esc(o.id)}" data-v="${o.settled?0:1}">${o.settled?'取消結清':'標記結清'}</button><button class="btn danger" type="button" data-del="${esc(o.id)}">刪除這筆</button></div>
+      <div class="acts"><small style="color:var(--mute);margin-right:auto">送出 ${esc(o.time)}${o.settled?' · 結清 '+esc(o.settled):''}</small><button class="btn ${o.settled?'':'pri'}" type="button" data-settle="${esc(o.id)}" data-v="${o.settled?0:1}">${o.settled?'取消結清（額度加回）':'標記結清（額度剩 '+fmt(balance()-o.total)+'）'}</button><button class="btn danger" type="button" data-del="${esc(o.id)}">刪除這筆</button></div>
     </div></details>`).join('');
 }
 async function loadPhoto(btn){
@@ -181,6 +218,21 @@ $('bulkBox').addEventListener('click',e=>{
 });
 $('view').addEventListener('click',e=>{if(e.target.id!=='viewImg')$('view').classList.remove('show')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('view').classList.remove('show')});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  cMode=b.dataset.mode;$('cform').hidden=false;$('cAmt').value='';$('cNote').value='';
+  $('cAmt').placeholder=cMode==='set'?'把可用額度設定為多少，例如 10000':'加值填正數，扣除填負數，例如 5000 或 -500';
+  $('cOk').textContent=cMode==='set'?'設定':'確定';$('cAmt').focus();
+});
+$('cCancel').onclick=()=>{$('cform').hidden=true};
+$('histBtn').onclick=()=>{$('hist').hidden=!$('hist').hidden;$('histBtn').textContent=$('hist').hidden?'額度紀錄':'收起紀錄';if(!$('hist').hidden)renderHist()};
+$('cform').addEventListener('submit',async e=>{
+  e.preventDefault();const v=parseFloat($('cAmt').value);
+  if(!isFinite(v)||(cMode==='add'&&v===0)){$('cAmt').focus();return}
+  const ok=$('cOk'),old=ok.textContent;ok.disabled=true;ok.textContent='處理中…';
+  try{const j=await call({action:'credit',mode:cMode,amount:v,note:$('cNote').value.trim()},1);credit=j.credit||credit;$('cform').hidden=true;render()}
+  catch(err){ok.textContent='失敗：'+err.message;setTimeout(()=>ok.textContent=old,3000)}
+  finally{ok.disabled=false}
+});
 $('month').onchange=render;$('status').onchange=render;$('q').oninput=render;
 $('reload').onclick=()=>load().catch(e=>{$('list').innerHTML='<p class="empty">讀取失敗：'+esc(e.message)+'</p>'});
 $('logout').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){};location.reload()};
